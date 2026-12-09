@@ -68,9 +68,10 @@ python src/analysis.py
 ## Results
 
 * Growth rates for early COVID-19 spread were estimated for the UK, France, and Germany
-* Vaccination trends in the UK were modelled and quantified
+* Vaccination trends in the UK were modelled over 19 January–27 February 2021
+* The fitted vaccination rate was approximately 409,000 ± 4,000 vaccinations per day
 * Model fit quality was assessed using statistical methods
-<img width="1189" height="1589" alt="Analysis" src="https://github.com/user-attachments/assets/1f876113-17b2-4db6-969e-5f3b5798cc65" />
+<img width="1189" height="1589" alt="Analysis" src="figures/covid_analysis.png" />
 
 ## Technologies Used
 
