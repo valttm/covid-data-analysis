@@ -121,7 +121,7 @@ def main():
     print(f"France growth rate R = {R_fr:.2g} ± {R_fr_err:.2f}")
     print(f"Germany growth rate R = {R_ge:.2g} ± {R_ge_err:.2f}")
     
-    # We analyse the total number of vaccinations in the UK between days 10 and 50.
+    # We analyse 40 daily UK vaccination records, starting at row index 9.
     # A subset of the data is selected, along with associated uncertainties given
     # by the "VaxError" column.
     #
@@ -137,13 +137,17 @@ def main():
     #
     # The parameter m gives the vaccination rate, and its uncertainty is obtained
     # from the covariance matrix returned by curve_fit.
-    uk_vax = vaccinations[vaccinations['country'] == 'United Kingdom']
+    uk_vax = vaccinations[vaccinations['country'] == 'United Kingdom'].copy()
+    uk_vax['date'] = pd.to_datetime(uk_vax['date'])
+    uk_vax = uk_vax.sort_values('date')
     uk_vaccination_window = uk_vax.iloc[9:49]
     
     vaccinations_data = uk_vaccination_window['total_vaccinations']
     errors = uk_vaccination_window['VaxError']
     
-    vaccination_days = np.arange(9, 49)
+    vaccination_days = (uk_vaccination_window['date'] - uk_vax['date'].iloc[0]).dt.days.to_numpy()
+    window_start = uk_vaccination_window['date'].iloc[0].strftime('%d %b %Y')
+    window_end = uk_vaccination_window['date'].iloc[-1].strftime('%d %b %Y')
     
     vaccination_params, vaccination_cov = curve_fit(
       linear_model,
@@ -155,18 +159,18 @@ def main():
     
     m_err = np.sqrt(vaccination_cov[0, 0])
     
-    x_fit = np.linspace(9, 48, 100)
+    x_fit = np.linspace(vaccination_days.min(), vaccination_days.max(), 100)
     y_fit = linear_model(x_fit, vaccination_params[0], vaccination_params[1])
     
     ax3.errorbar(vaccination_days, vaccinations_data, yerr=errors, fmt='o', label='Data', markersize=4, capsize=3)
     ax3.plot(x_fit, y_fit, '--', label='Weighted fit')
     
-    ax3.set_title('UK Vaccinations (Days 9–48)')
-    ax3.set_xlabel('Day Number')
+    ax3.set_title(f'UK Vaccinations ({window_start} – {window_end})')
+    ax3.set_xlabel('Days since first UK vaccination record')
     ax3.set_ylabel('Total Vaccinations')
     ax3.legend()
     
-    print(f'The vaccination rate over days 10 to 50 was {int(round(vaccination_params[0], -3))} ± {int(round(m_err, -3))} vaccinations per day.')
+    print(f'The vaccination rate from {window_start} to {window_end} was {int(round(vaccination_params[0], -3))} ± {int(round(m_err, -3))} vaccinations per day.')
     
     plt.tight_layout()
     plt.savefig(FIGURES_DIR / "covid_analysis.png", dpi=300)
@@ -180,12 +184,7 @@ def main():
     
     dof = len(vaccination_days) - 2
     chi2_reduced = chi2 / dof
-    print(
-        f"Reduced chi-squared = {chi2_reduced:.3f}. "
-        "This is significantly less than 1, which suggests that the "
-        "uncertainties may be overestimated, or that the data follows "
-        "the model more closely than expected given the stated errors."
-    )
+    print(f"Reduced chi-squared = {chi2_reduced:.3f} (degrees of freedom: {dof}).")
   
 if __name__ == "__main__":
     main()
